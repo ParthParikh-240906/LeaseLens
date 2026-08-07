@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LeaseLens — RAG Lease Analyzer</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --primary: #2563eb;
+    --primary-dark: #1e40af;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --danger: #dc2626;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    background: linear-gradient(135deg, #1e3a8a, #2563eb);
+    color: #fff;
+    padding: 2rem 1.5rem;
+    text-align: center;
+  }
+
+  header h1 { font-size: 2rem; letter-spacing: -0.5px; }
+  header p { margin-top: 0.5rem; opacity: 0.9; font-size: 0.95rem; }
+
+  main {
+    flex: 1;
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(30, 41, 59, 0.08);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .card h2 {
+    font-size: 1.1rem;
+    margin-bottom: 1rem;
+    color: var(--primary-dark);
+  }
+
+  /* Mode switch */
+  .switch {
+    display: flex;
+    background: var(--bg);
+    border-radius: 999px;
+    padding: 4px;
+    margin-bottom: 1.25rem;
+    border: 1px solid var(--border);
+  }
+
+  .switch button {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 0.65rem 1rem;
+    border-radius: 999px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .switch button.active {
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.4);
+  }
+
+  /* Drag & drop / upload */
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 2.5rem 1rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+  }
+
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: var(--primary);
+    background: #eff6ff;
+  }
+
+  .drop-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .drop-zone .icon { font-size: 2.5rem; }
+  .drop-zone p { color: var(--muted); margin-top: 0.5rem; font-size: 0.95rem; }
+  .file-name {
+    margin-top: 1rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--primary-dark);
+    word-break: break-all;
+  }
+
+  /* Question area */
+  .question-area {
+    margin-top: 1.25rem;
+    display: none;
+  }
+
+  .question-area.visible { display: block; }
+
+  textarea {
+    width: 100%;
+    min-height: 90px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.75rem;
+    font-size: 0.95rem;
+    font-family: inherit;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  textarea:focus { border-color: var(--primary); }
+
+  button.submit {
+    margin-top: 1rem;
+    width: 100%;
+    padding: 0.85rem;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  button.submit:hover { background: var(--primary-dark); }
+  button.submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  /* Loading */
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 1rem 0;
+    color: var(--muted);
+  }
+
+  .spinner {
+    width: 28px;
+    height: 28px;
+    border: 3px solid var(--border);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    margin: 0 auto 0.5rem;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Result */
+  #result-area { display: none; }
+
+  #result-area h3 {
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+
+  #result {
+    line-height: 1.7;
+    font-size: 0.95rem;
+  }
+
+  /* Markdown-ish rendering */
+  #result li { margin-left: 1.25rem; margin-bottom: 0.3rem; }
+  #result strong { color: var(--primary-dark); }
+  #result h1, #result h2, #result h3, #result h4 {
+    margin: 1rem 0 0.4rem;
+    color: var(--primary-dark);
+    font-size: 1.05rem;
+  }
+  #result p { margin-bottom: 0.75rem; }
+
+  .error {
+    display: none;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: var(--danger);
+    border-radius: 8px;
+    padding: 0.9rem 1rem;
+    margin-top: 1rem;
+    font-size: 0.9rem;
+  }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 1.5rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .note {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 0.5rem;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🔍 LeaseLens</h1>
+  <p>Upload a lease (PDF or Word) and get key points or ask questions about it.</p>
+</header>
+
+<main>
+  <div class="card">
+    <h2>Analyze your lease</h2>
+
+    <!-- Mode switch -->
+    <div class="switch" role="tablist">
+      <button id="btn-keypoints" class="active" onclick="setMode('keypoints')">📋 Key Points</button>
+      <button id="btn-question" onclick="setMode('question')">❓ Ask Question</button>
+    </div>
+
+    <!-- File upload -->
+    <div class="drop-zone" id="drop-zone">
+      <input type="file" id="file-input" accept=".pdf,.docx,.doc" />
+      <div class="icon">📄</div>
+      <p>Drag & drop your lease here, or click to browse</p>
+      <p class="note">Supported: PDF, Word (.docx / .doc)</p>
+      <div class="file-name" id="file-name"></div>
+    </div>
+
+    <!-- Question input (only for question mode) -->
+    <div class="question-area" id="question-area">
+      <label for="question" style="font-weight:600; font-size:0.9rem; display:block; margin-bottom:0.5rem;">
+        Your question about the lease
+      </label>
+      <textarea id="question" placeholder="e.g. What is the notice period for termination?"></textarea>
+    </div>
+
+    <button class="submit" id="submit-btn" onclick="submitRequest()">Analyze Lease</button>
+
+    <!-- Loading -->
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <span id="loading-text">Processing…</span>
+    </div>
+
+    <!-- Error -->
+    <div class="error" id="error"></div>
+  </div>
+
+  <!-- Result -->
+  <div class="card" id="result-area">
+    <h3 id="result-label">Key Points</h3>
+    <div id="result"></div>
+  </div>
+</main>
+
+<footer>LeaseLens · Powered by Groq llama-3.3-70b & local embeddings</footer>
+
+<script>
+  const API_URL = "http://localhost:8000";
+
+  let selectedFile = null;
+  let mode = "keypoints";
+
+  const dropZone = document.getElementById("drop-zone");
+  const fileInput = document.getElementById("file-input");
+  const fileNameEl = document.getElementById("file-name");
+  const questionArea = document.getElementById("question-area");
+  const submitBtn = document.getElementById("submit-btn");
+  const loadingEl = document.getElementById("loading");
+  const errorEl = document.getElementById("error");
+  const resultArea = document.getElementById("result-area");
+  const resultLabel = document.getElementById("result-label");
+  const resultEl = document.getElementById("result");
+  const loadingText = document.getElementById("loading-text");
+
+  // --- Mode switch ---
+  function setMode(newMode) {
+    mode = newMode;
+    document.getElementById("btn-keypoints").classList.toggle("active", mode === "keypoints");
+    document.getElementById("btn-question").classList.toggle("active", mode === "question");
+    questionArea.classList.toggle("visible", mode === "question");
+    hideResult();
+    hideError();
+  }
+
+  // --- File selection ---
+  fileInput.addEventListener("change", () => {
+    selectedFile = fileInput.files[0] || null;
+    fileNameEl.textContent = selectedFile ? `Selected: ${selectedFile.name}` : "";
+    hideResult();
+    hideError();
+  });
+
+  // Drag & drop support
+  ["dragenter", "dragover"].forEach(evt =>
+    dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.classList.add("dragover"); })
+  );
+  ["dragleave", "drop"].forEach(evt =>
+    dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.classList.remove("dragover"); })
+  );
+  dropZone.addEventListener("drop", e => {
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      selectedFile = file;
+      fileInput.files = e.dataTransfer.files; // sync the input
+      fileNameEl.textContent = `Selected: ${file.name}`;
+    }
+    hideResult();
+    hideError();
+  });
+
+  // --- Submit ---
+  async function submitRequest() {
+    hideError();
+    hideResult();
+
+    if (!selectedFile) {
+      showError("Please select a lease document first.");
+      return;
+    }
+    if (mode === "question") {
+      const q = document.getElementById("question").value.trim();
+      if (!q) {
+        showError("Please enter a question.");
+        return;
+      }
+    }
+
+    const formData = new FormData();
+    formData.append("file", selectedFile);
+    formData.append("mode", mode);
+    if (mode === "question") {
+      formData.append("question", document.getElementById("question").value.trim());
+    }
+
+    submitBtn.disabled = true;
+    loadingEl.style.display = "block";
+    loadingText.textContent = mode === "keypoints" ? "Extracting key points…" : "Searching the document & answering…";
+
+    try {
+      const res = await fetch(`${API_URL}/upload`, {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.detail || "Request failed.");
+      }
+
+      showResult(data);
+    } catch (err) {
+      showError(err.message || "Something went wrong. Is the backend running?");
+    } finally {
+      submitBtn.disabled = false;
+      loadingEl.style.display = "none";
+    }
+  }
+
+  // --- Render helpers ---
+  function showResult(data) {
+    resultLabel.textContent = data.type === "keypoints" ? "📋 Key Points" : "❓ Answer";
+    renderMarkdown(data.result);
+    resultArea.style.display = "block";
+    resultArea.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  // Minimal markdown rendering for bullet points, bold, headers
+  function renderMarkdown(text) {
+    const escaped = escapeHtml(text);
+    const lines = escaped.split("\n");
+    let html = "";
+    let inList = false;
+
+    for (let line of lines) {
+      const trimmed = line.trim();
+
+      // Headers: ### / ## / #
+      let headerMatch = trimmed.match(/^(#{1,4})\s+(.*)$/);
+      if (headerMatch) {
+        if (inList) { html += "</ul>"; inList = false; }
+        const level = headerMatch[1].length + 1; // h2-h4
+        html += `<h${Math.min(level, 4)}>${headerMatch[2]}</h${Math.min(level, 4)}>`;
+        continue;
+      }
+
+      // Bold-line headers like **Section**
+      let boldHeader = trimmed.match(/^\*\*(.+?)\*\*[:\s]*(.*)$/);
+      if (boldHeader && !trimmed.startsWith("•") && !trimmed.startsWith("-")) {
+        if (inList) { html += "</ul>"; inList = false; }
+        html += `<p><strong>${boldHeader[1]}</strong>${boldHeader[2] ? ": " + boldHeader[2] : ""}</p>`;
+        continue;
+      }
+
+      // List items: -, *, •, or numbered
+      if (/^[-*•]\s+/.test(trimmed)) {
+        if (!inList) { html += "<ul>"; inList = true; }
+        html += `<li>${trimmed.replace(/^[-*•]\s+/, "")}</li>`;
+        continue;
+      }
+      if (/^\d+[.)]\s+/.test(trimmed)) {
+        if (inList) { html += "</ul>"; inList = false; }
+        html += `<p>${trimmed}</p>`;
+        continue;
+      }
+
+      if (inList) { html += "</ul>"; inList = false; }
+      if (trimmed === "") {
+        html += "<br/>";
+      } else {
+        html += `<p>${line}</p>`;
+      }
+    }
+    if (inList) html += "</ul>";
+
+    resultEl.innerHTML = html;
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  function showError(msg) {
+    errorEl.textContent = msg;
+    errorEl.style.display = "block";
+  }
+  function hideError() { errorEl.style.display = "none"; }
+  function hideResult() { resultArea.style.display = "none"; }
+</script>
+</body>
+</html>
