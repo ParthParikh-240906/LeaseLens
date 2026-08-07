@@ -1,5 +1,6 @@
 # LeaseLens
 (https://leaselens-j2hz.onrender.com)
+
 LeaseLens is a **RAG (Retrieval-Augmented Generation) pipeline** for analyzing lease agreements. Upload a single lease (PDF or Word) and either:
 
 - **📋 Key Points mode** — generate a structured summary of the document's most important clauses
