@@ -1,5 +1,5 @@
 # LeaseLens
-
+(https://leaselens-j2hz.onrender.com)
 LeaseLens is a **RAG (Retrieval-Augmented Generation) pipeline** for analyzing lease agreements. Upload a single lease (PDF or Word) and either:
 
 - **📋 Key Points mode** — generate a structured summary of the document's most important clauses
@@ -97,6 +97,35 @@ Interactive API docs are available at `http://localhost:8000/docs`.
 | `question` | string | Required when mode = `question` |
 
 **`GET /health`** — server health check.
+
+## Deploy on Render
+
+### One-click (Blueprint)
+
+A `render.yaml` is included. On Render:
+
+1. Push this repo to GitHub
+2. In Render dashboard → **New** → **Blueprint**
+3. Connect the GitHub repo — Render reads `render.yaml` automatically
+4. Set the three env vars (`GROQ_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`) when prompted
+5. Deploy
+
+### Manual (Web Service)
+
+If you prefer manual setup:
+
+| Setting | Value |
+|---|---|
+| Root Directory | `backend` |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `uvicorn main:app --host 0.0.0.0 --port $PORT` |
+| Env vars | `GROQ_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` |
+
+> **Important:** The Start Command must use `--host 0.0.0.0 --port $PORT` — Render needs the app listening on all interfaces, and provides the port via `$PORT`. A hardcoded port (e.g. `8000`) causes "No open ports detected".
+
+The frontend's `API_URL` uses `window.location.origin`, so the UI works automatically on Render without any URL configuration.
+
+> ⚠️ **Render free tier:** the service sleeps after ~15 min of inactivity and takes ~30-60s to wake on the next request.
 
 ## Notes & Limitations
 
