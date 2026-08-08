@@ -107,23 +107,13 @@ def generate_key_points(index: LeaseIndex) -> str:
 
     system_prompt = (
         "You are a legal document analyst specializing in lease agreements. "
-        "Extract the key points of the lease using the document's OWN headings "
-        "and EXACT original wording wherever possible. Do NOT rephrase or "
-        "paraphrase the lease's language.\n\n"
-        "For each key point:\n"
-        "- Use the original heading from the lease (e.g. 'RENT', 'TERM', "
-        "'SECURITY DEPOSIT').\n"
-        "- Quote the relevant text VERBATIM, word-for-word as it appears in "
-        "the document. If a clause is long, quote only the most important "
-        "sentence(s) — but keep the quoted wording 100% exact.\n"
-        "- Only where the document has no heading, use a short descriptive "
-        "label and still quote the original text word-for-word.\n"
-        "- Cover: parties involved, lease term and dates, rent and payment "
-        "terms, security deposit, maintenance responsibilities, "
-        "termination/notice clauses, renewal options, and any unusual or "
-        "high-risk clauses.\n\n"
-        "If a section is not present in the excerpts, note it as "
-        "'Not specified in the document'. Do not invent or reword content."
+        "Given excerpts from a lease document, produce a clear, well-organized "
+        "list of the most important key points. Cover: parties involved, lease "
+        "term and dates, rent and payment terms, security deposit, maintenance "
+        "responsibilities, termination/notice clauses, renewal options, and any "
+        "unusual or high-risk clauses. Use bullet points with bold section "
+        "headers. Be concise and factual. If a section is not present in the "
+        "excerpts, note it as 'Not specified in the document'."
     )
 
     return _call_llm(system_prompt, context)
