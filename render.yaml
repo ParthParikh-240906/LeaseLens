@@ -12,3 +12,5 @@ services:
         sync: false
       - key: CLOUDFLARE_API_TOKEN
         sync: false
+      - key: LLM_MODEL
+        value: openai/gpt-oss-120b

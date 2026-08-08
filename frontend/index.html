@@ -286,7 +286,7 @@
   </div>
 </main>
 
-<footer>LeaseLens · Powered by Groq llama-3.3-70b & Cloudflare embeddings</footer>
+<footer>LeaseLens · Powered by Groq gpt-oss-120b & Cloudflare embeddings</footer>
 
 <script>
   // Use the same origin the page was loaded from (works locally and on Render)
@@ -343,7 +343,7 @@
     hideError();
   });
 
-  // --- Submit ---
+  // --- Submit (streaming via SSE) ---
   async function submitRequest() {
     hideError();
     hideResult();
@@ -371,21 +371,61 @@
     loadingEl.style.display = "block";
     loadingText.textContent = mode === "keypoints" ? "Extracting key points…" : "Searching the document & answering…";
 
+    // Show the result area immediately so tokens can stream in
+    resultLabel.textContent = mode === "keypoints" ? "📋 Key Points" : "❓ Answer";
+    resultEl.innerHTML = "";
+    resultArea.style.display = "block";
+
     try {
-      const res = await fetch(`${API_URL}/upload`, {
+      const res = await fetch(`${API_URL}/upload/stream`, {
         method: "POST",
         body: formData,
       });
 
-      const data = await res.json();
-
       if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
         throw new Error(data.detail || "Request failed.");
       }
 
-      showResult(data);
+      if (!res.body) {
+        throw new Error("Streaming not supported by this browser.");
+      }
+
+      // Parse the SSE stream
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let streamedText = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        // SSE events are separated by a blank line
+        const events = buffer.split("\n\n");
+        buffer = events.pop() || "";
+
+        for (const event of events) {
+          for (const line of event.split("\n")) {
+            if (!line.startsWith("data: ")) continue;
+            const payload = JSON.parse(line.slice(6));
+            if (payload.type === "token") {
+              streamedText += payload.content;
+              renderMarkdown(streamedText);
+              resultArea.scrollIntoView({ behavior: "smooth", block: "start" });
+            } else if (payload.type === "done") {
+              // Final render with full text
+              renderMarkdown(streamedText);
+            } else if (payload.type === "error") {
+              throw new Error(payload.detail || "Streaming error.");
+            }
+          }
+        }
+      }
     } catch (err) {
       showError(err.message || "Something went wrong. Is the backend running?");
+      resultArea.style.display = "none";
     } finally {
       submitBtn.disabled = false;
       loadingEl.style.display = "none";

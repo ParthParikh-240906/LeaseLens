@@ -7,3 +7,4 @@ numpy==1.26.4
 groq==0.13.0
 httpx==0.28.1
 python-dotenv==1.0.1
+rank-bm25==0.2.2
