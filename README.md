@@ -1,5 +1,7 @@
 # LeaseLens
-(https://leaselens-j2hz.onrender.com)
+
+**Live demo:** https://leaselens-j2hz.onrender.com
+
 LeaseLens is a **RAG (Retrieval-Augmented Generation) pipeline** for analyzing lease agreements. Upload a single lease (PDF or Word) and either:
 
 - **📋 Key Points mode** — generate a structured summary of the document's most important clauses
@@ -9,13 +11,13 @@ LeaseLens is a **RAG (Retrieval-Augmented Generation) pipeline** for analyzing l
 
 ```
 LeaseLens/
-├── backend/
-│   ├── main.py              # FastAPI server (upload endpoint + CORS)
-│   ├── document_parser.py   # PDF/DOCX parsing + text chunking
-│   ├── rag_pipeline.py      # Embeddings, retrieval, Groq LLM calls
-│   └── requirements.txt
+├── main.py              # FastAPI server (upload endpoint + CORS)
+├── document_parser.py   # PDF/DOCX parsing + text chunking
+├── rag_pipeline.py      # Embeddings, retrieval, Groq LLM calls
+├── requirements.txt
+├── render.yaml          # Render blueprint for one-click deploy
 └── frontend/
-    └── index.html           # Single-file web UI
+    └── index.html       # Single-file web UI
 ```
 
 **Flow:**
@@ -43,7 +45,6 @@ LeaseLens/
 ### 1. Install Python dependencies
 
 ```bash
-cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -116,7 +117,7 @@ If you prefer manual setup:
 
 | Setting | Value |
 |---|---|
-| Root Directory | `backend` |
+| Root Directory | *(blank — repo root)* |
 | Build Command | `pip install -r requirements.txt` |
 | Start Command | `uvicorn main:app --host 0.0.0.0 --port $PORT` |
 | Env vars | `GROQ_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` |

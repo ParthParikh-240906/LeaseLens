@@ -11,10 +11,10 @@ from document_parser import parse_document
 from rag_pipeline import LeaseIndex, answer_question, generate_key_points
 
 # Load API keys from .env file in the project root
-load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+load_dotenv(Path(__file__).resolve().parent / ".env")
 
 # Path to the frontend HTML file
-FRONTEND_INDEX = Path(__file__).resolve().parent.parent / "frontend" / "index.html"
+FRONTEND_INDEX = Path(__file__).resolve().parent / "frontend" / "index.html"
 
 app = FastAPI(title="LeaseLens", version="1.0.0")
 
